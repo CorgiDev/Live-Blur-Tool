@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live Blur Tool</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main aria-labelledby="title">
+    <header><h1 id="title">Live Blur Tool</h1><span id="state">Off</span></header>
+    <p>Multiple entries can be input into each text field, but each value must be on a separate line in the text field.</p>
+    <form id="settings">
+      <label for="classes">Classes</label>
+      <textarea id="classes" rows="5" spellcheck="false" placeholder="sub-text&#10;field-value"></textarea>
+      <label for="ids">IDs</label>
+      <textarea id="ids" rows="5" spellcheck="false" placeholder="customer-email&#10;account-number"></textarea>
+      <div class="actions">
+        <button type="submit" id="submit" disabled>Submit</button>
+        <button type="button" id="stop" disabled>Stop Blur</button>
+        <button type="button" id="reset" disabled>Reset</button>
+      </div>
+    </form>
+    <p id="status" role="status" aria-live="polite">Loading tab settings...</p>
+  </main>
+  <script src="blur-rules.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -10,6 +10,10 @@
 *.userosscache
 *.sln.docstates
 *.env
+.DS_Store
+.AppleDouble
+.LSOverride
+/tmp
 
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs

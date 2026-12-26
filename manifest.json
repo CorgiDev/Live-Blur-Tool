@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Live Blur Tool",
+  "version": "1.0.0",
+  "description": "Blur selected classes and IDs in a tab while presenting or recording.",
+  "permissions": ["storage", "scripting"],
+  "host_permissions": ["<all_urls>"],
+  "action": {
+    "default_title": "Live Blur Tool",
+    "default_popup": "popup.html"
+  },
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [{
+    "matches": ["<all_urls>"],
+    "js": ["content.js"],
+    "run_at": "document_start",
+    "all_frames": true,
+    "match_about_blank": true,
+    "match_origin_as_fallback": true
+  }]
+}
