@@ -39,7 +39,7 @@ async function save(action) {
     showState(response.settings);
     showStatus(response.applied
       ? (settings.enabled ? "Blur is active in this tab." : action === "reset" ? "Inputs cleared. Blur is off." : "Blur is off. Inputs kept.")
-      : "Settings saved. This page cannot be updated. Refresh a regular webpage to apply them.", !response.applied);
+      : "Settings saved, but this page could not be updated. Check extension site access or try a regular webpage.", !response.applied);
   } catch (error) {
     showStatus(error.message, true);
   } finally {

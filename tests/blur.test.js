@@ -31,9 +31,11 @@ test("invalid class lists are rejected and empty lists produce no CSS", () => {
   assert.equal(buildCSS({ enabled: true, classes: "\n", ids: "" }), "");
 });
 
-function createWorker(storage = {}) {
+function createWorker(storage = {}, options = {}) {
   let listener;
   let onRemoved;
+  let installed = !options.missingReceiver;
+  let previousCSS = "";
   const calls = [];
   const chrome = {
     storage: { session: {
@@ -47,10 +49,23 @@ function createWorker(storage = {}) {
     },
     scripting: {
       insertCSS: async options => { calls.push({ type: "insert", ...options }); },
-      removeCSS: async options => { calls.push({ type: "remove", ...options }); }
+      removeCSS: async options => { calls.push({ type: "remove", ...options }); },
+      executeScript: async injection => {
+        if (options.blocked) throw new Error("Cannot access this page.");
+        calls.push({ type: "bootstrap", ...injection });
+        installed = true;
+      }
     },
     tabs: {
-      sendMessage: async () => ({ applied: true }),
+      sendMessage: async tabId => {
+        if (!installed) throw new Error("Could not establish connection. Receiving end does not exist.");
+        if (!options.missingReceiver) return { applied: true };
+        const response = await new Promise(resolve => listener({ type: "sync", previousCSS },
+          { tab: { id: tabId }, documentId: "already-open" }, resolve));
+        if (response.error) return response;
+        previousCSS = response.css;
+        return { applied: true };
+      },
       onRemoved: { addListener: callback => { onRemoved = callback; } },
       onReplaced: { addListener: () => {} }
     }
@@ -121,4 +136,45 @@ test("page scripts cannot change tab settings", async () => {
   const response = await worker.request({ type: "set", tabId: 12, settings: { enabled: true } },
     { tab: { id: 12 }, documentId: "page", url: "https://example.com/" });
   assert.equal(response.error, "Unsupported request.");
+});
+
+test("first Submit bootstraps an already-open tab and applies CSS before responding", async () => {
+  const worker = createWorker({}, { missingReceiver: true });
+  const settings = { classes: "secret", ids: "private", enabled: true };
+  const response = await worker.request({ type: "set", tabId: 12, settings });
+  assert.equal(response.applied, true);
+  assert.deepEqual(worker.calls.map(call => call.type), ["bootstrap", "insert"]);
+  assert.equal(worker.calls[0].files[0], "content.js");
+  assert.equal(worker.calls[0].target.allFrames, true);
+  assert.equal(worker.calls[1].css, buildCSS(settings));
+  await worker.request({ type: "set", tabId: 12, settings: { ...settings, enabled: false } });
+  assert.equal(worker.calls.at(-1).type, "remove");
+  assert.equal(worker.calls.filter(call => call.type === "bootstrap").length, 1);
+});
+
+test("restricted pages keep settings but do not report successful application", async () => {
+  const worker = createWorker({}, { missingReceiver: true, blocked: true });
+  const response = await worker.request({ type: "set", tabId: 12,
+    settings: { classes: "secret", ids: "", enabled: true } });
+  assert.equal(response.applied, false);
+  assert.equal(response.settings.classes, "secret");
+  assert.equal(worker.calls.length, 0);
+});
+
+test("injecting the page controller twice registers only one listener", async () => {
+  let listeners = 0;
+  let requests = 0;
+  const context = vm.createContext({
+    chrome: { runtime: {
+      onMessage: { addListener: () => { listeners += 1; } },
+      sendMessage: async () => { requests += 1; return { css: "" }; }
+    } },
+    window: { addEventListener: () => {} }
+  });
+  const script = fs.readFileSync(path.join(__dirname, "../content.js"), "utf8");
+  vm.runInContext(script, context);
+  vm.runInContext(script, context);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(listeners, 1);
+  assert.equal(requests, 1);
 });

@@ -1,7 +1,7 @@
 # Live Blur Tool
 
 A Chrome Manifest V3 extension that blurs elements by class name or ID while you
-present or record a tab. Clicking the extension icon opens a compact popup with
+present or record a tab. Clicking the extension icon opens a resizable-text-friendly popup with
 multiline inputs and Submit, Stop Blur, and Reset controls.
 
 ## Install
@@ -10,7 +10,7 @@ multiline inputs and Submit, Stop Blur, and Reset controls.
 2. Enable **Developer mode**.
 3. Click **Load unpacked** and select this repository folder.
 4. Pin **Live Blur Tool** from Chrome's Extensions menu.
-5. Refresh any webpages already open when you installed or reloaded the extension.
+5. Open an existing webpage and click Submit; no initial page refresh is needed.
 
 No build step, package installation, or server is needed.
 
@@ -23,6 +23,10 @@ No build step, package installation, or server is needed.
 3. Click **Submit**. Every matching element and its contents receive a 16px blur.
 4. Click **Stop Blur** to remove the effect while keeping your inputs.
 5. Click **Reset** to clear both inputs and remove the effect.
+
+Submit installs the page controller if it is missing from an already-open tab,
+then immediately applies your settings. The popup has an explicit wider layout
+that grows with text size and scrolls vertically when necessary.
 
 Blank lines are ignored, surrounding whitespace is trimmed, and duplicate entries
 are removed when generating rules. A class line must contain one class token;
@@ -65,6 +69,7 @@ Run the focused tests with Node.js 20 or newer:
 node --test tests/*.test.js
 ```
 
-After editing extension files, click **Reload** in `chrome://extensions` and refresh
-the test tab. Verify multiple classes/IDs, dynamic content, refresh, same-tab
+After editing extension files, click **Reload** in `chrome://extensions` and reopen
+the popup. Verify first Submit on an already-open tab without refreshing, larger
+text sizes, multiple classes/IDs, dynamic content, refresh, same-tab
 navigation, tab isolation, Stop Blur, and Reset before recording.

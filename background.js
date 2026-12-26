@@ -36,7 +36,17 @@ async function handleMessage(message, sender) {
   BlurRules.buildCSS(settings);
   await chrome.storage.session.set({ [tabKey(message.tabId)]: settings });
   try {
-    const response = await chrome.tabs.sendMessage(message.tabId, { type: "refresh" });
+    let response;
+    try {
+      response = await chrome.tabs.sendMessage(message.tabId, { type: "refresh" });
+    } catch (error) {
+      await chrome.scripting.executeScript({
+        target: { tabId: message.tabId, allFrames: true },
+        files: ["content.js"]
+      });
+      response = await chrome.tabs.sendMessage(message.tabId, { type: "refresh" });
+    }
+    if (!response?.applied) throw new Error(response?.error || "The page did not confirm the update.");
     if (response?.error) throw new Error(response.error);
     return { settings, applied: true };
   } catch (error) {

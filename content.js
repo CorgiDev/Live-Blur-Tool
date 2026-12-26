@@ -1,4 +1,7 @@
 (() => {
+  if (globalThis.liveBlurContentInstalled) return;
+  globalThis.liveBlurContentInstalled = true;
+
   let previousCSS = "";
   let pending = Promise.resolve();
 
